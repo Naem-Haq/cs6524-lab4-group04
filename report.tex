@@ -1,107 +1,179 @@
 \documentclass[conference]{assets/latex/IEEEtran}
-\IEEEoverridecommandlockouts
-% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
-%Template version as of 6/27/2024
-
-\usepackage{amsmath,amssymb,amsfonts}
-\usepackage{algorithmic}
+\usepackage{amsmath}
 \usepackage{graphicx}
-\usepackage{textcomp}
-\usepackage{xcolor}
-\usepackage[backend=biber,style=numeric]{biblatex}
-\addbibresource{assets/latex/report.bib} 
-
- \graphicspath{{assets/latex/}}
+\graphicspath{{assets/latex/}}
 
 \begin{document}
 
-\title{CS6524 Computer Vision Lab. 1\\ Silhouettes and Fourier Epicycles}
-
-\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-\and
-\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-\and
-\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-}
-
+\title{CS6524 Lab 4: Optical Flow and Kalman Tracking Through Occlusion}
+\author{\IEEEauthorblockN{Naem Haq, Patrick Walsh, and James Doherty}
+\IEEEauthorblockA{Immersive Software Engineering, University of Limerick\\
+Group 04}}
 \maketitle
 
 \begin{abstract}
-Describe in few words the work done, the lessons learned, and results.
+The tracker picked up the target again in all four clips, but its
+prediction was already 39.2 to 328.4 source pixels from the returning
+measurement. The longest gap was four seconds in clip 02. Clip 01
+had a larger discrepancy even though its gap lasted less than a second.
+We used the split trajectories to see where prediction carried the track
+and where the returning measurement had to pull it back.
 \end{abstract}
 
-\section{Introduction}
-This document contains some examples of basic {\LaTeX} functions.
+\section{What Happened When the Target Came Back}
 
-\subsection{Lists}
+Our run produced an optical-flow video and a trajectory video for each
+clip, with the same frame count as the source. For each return, we
+measured the distance from the Kalman prediction to the first centre
+reported by the detector, before applying the correction.
+Table~\ref{tab:results} gives that distance in source pixels and
+as a percentage of frame width. The percentage matters because the
+bonus clip is 1920 pixels wide, while the other three are 1280.
 
-List can be bulleted\dots
-\begin{itemize}
-\item First
-\item Second
-\item Third
-\end{itemize}
-
-Or enumerated
-
-\begin{enumerate}
-\item First
-\item Second
-\item Third
-\end{enumerate}
-
-\subsection{Equations}
-
-Equations can have their own environment,
-\begin{equation}
-a+b=\gamma\label{eq}
-\end{equation}
-and be reference (Equation~\ref{eq}), or can be inline and blend in the text like this: $\sum_{i=0}^{N}x_i$, like any other word.
-
-\subsection{Figures and Tables}
-
-\begin{table}
-\caption{Table Type Styles}
-\begin{center}
-\begin{tabular}{|c|c|c|c|}
+\begin{table}[!h]
+\caption{Prediction discrepancy at the first return}
+\label{tab:results}
+\centering
+\begin{tabular}{lrrrr}
 \hline
-\textbf{Table}&\multicolumn{3}{|c|}{\textbf{Table Column Head}} \\
-\cline{2-4} 
-\textbf{Head} & \textbf{\textit{Table column subhead}}& \textbf{\textit{Subhead}}& \textbf{\textit{Subhead}} \\
+Clip & Return frame & Gap (frames) & Source px & Width (\%) \\
 \hline
-copy& More table copy$^{\mathrm{a}}$& &  \\
+01 & 59  & 23  & 328.4 & 25.7 \\
+02 & 131 & 100 & 248.7 & 19.4 \\
+03 & 85  & 15  & 215.0 & 16.8 \\
+04 (bonus) & 33 & 9 & 39.2 & 2.0 \\
 \hline
-\multicolumn{4}{l}{$^{\mathrm{a}}$Sample of a Table footnote.}
-\end{tabular}
-\label{tab1}
-\end{center}
+\end{tabular}\\[2pt]
+{\footnotesize Frame numbering starts at zero.}
 \end{table}
 
-\begin{figure}
-% Uncomment the line below to include an image from a source file
-\centerline{\includegraphics{fig1.png}}
-\caption{Example of a figure caption.}
-\label{fig}
+The differences between clips make it hard to explain the misses by gap
+length alone. Clip 02 went 100 frames without a measurement and came back
+19.4\% of a frame width away from the prediction. Clip 01 missed by 25.7\%
+after just 23 frames. The bonus clip had the smallest discrepancy at
+2.0\% after nine frames. Because the clips differ in motion, gap length,
+and model settings, these runs do not isolate the effect of any one factor.
+
+\subsection{A closer look at clip 01}
+At frame 48, the target is hidden and the orange prediction is the only
+current position estimate in Fig.~\ref{fig:tracks}. The detector picked
+up the target again at frame 59. By frame 66, the target is partly visible
+on the left, but the green corrected centre is still drawn over the
+occluder. The magenta prediction is still near the right edge of the
+occluder, where the target disappeared. The live track has moved much
+closer to the returning target, but it still lags behind it.
+
+We created the magenta path by saving the predicted state before
+correcting it on the first frame back. We let that copy keep predicting
+while the live track used the incoming measurements. This makes the
+effect of the correction visible. The orange and magenta paths show
+where the model expected the target to go. There is no labelled centre
+behind the occluder to check either path against.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{clip01-trajectories.png}
+\caption{Clip 01 at frame 48 during occlusion (top) and frame 66 after
+reacquisition (bottom). Cyan is the measured centre, orange is the
+prediction, green is the corrected centre, and magenta continues the
+prediction as if the target had stayed hidden. Velocity arrows are drawn
+every five frames.}
+\label{fig:tracks}
 \end{figure}
 
-They appear by default on top of the text, and you reference like this: Figure~\ref{fig} and Table~\ref{tab1}.
+\clearpage
+\section{Why the Tracker Behaved This Way}
 
-\subsection{Citations}
+\subsection{The first measurement back comes from the silhouette}
+Lucas--Kanade (LK) flow \cite{lucas1981} gives us the motion of
+individual corners between two frames. On the first frame back, there
+is no corresponding set of target corners from the hidden frame.
+The filter therefore gets its first returning position from the
+foreground detector. We used the centroid of the visible target,
+or the blue cap in clip 02, as the point to track. The mask combined
+background subtraction, a clip-specific HSV range, and the known
+occluder boundaries. At a clipped edge we estimated the horizontal
+centre from the visible edge and an assumed half-width. That estimate
+can be biased by a partial silhouette, so the distances in
+Table~\ref{tab:results} combine model error with measurement error.
 
-If you need to cite external sources, use the \texttt{assets/latex/report.bib} file. As an example, here's how you cite the textbook~\cite{foundationsCVbook}.
+While the target was visible, we selected up to 65 corners inside the
+mask on 640-pixel-wide frames, with a quality threshold of 0.004
+and a minimum spacing of 3 pixels. We ran pyramidal LK with a
+$27\times27$ window, a maximum pyramid level of 3, and a limit of 30
+iterations or a change below 0.01. We used the change in silhouette
+centre as the initial shift when both frames had a detection. We kept
+matches that returned within 1.5 pixels on a backward pass and landed
+inside the dilated target mask. At least two displacements had to
+agree with the median to within 4 processing pixels. We then advanced
+the previous measurement by the median displacement and blended it
+with the new silhouette centre, weighting them 55\% and 45\%.
+The silhouette limits drift from adding flow frame after frame. It
+also lets a single returning detection restart corrections.
 
-\printbibliography
+\subsection{The filter can correct only when it has a measurement}
+The Kalman filter \cite{kalman1960} used a one-frame time step.
+In the state $\mathbf{x}=[p_x,p_y,v_x,v_y]^\top$, the transition $F$
+keeps velocity constant and adds it to position.
+$G$ maps acceleration into position and velocity, and $H$ observes the
+four state components.
+\[
+ F = \begin{bmatrix} I_2 & I_2 \\ 0 & I_2 \end{bmatrix},
+ \qquad
+ G = \begin{bmatrix} \tfrac{1}{2}I_2 \\ I_2 \end{bmatrix},
+ \qquad H = I_4.
+\]
+With enough LK matches, we pass their median displacement as a velocity
+observation alongside position. Both use the same matches, so the
+diagonal noise model ignores any correlation. On the first frame back,
+we use the predicted velocity as a weak observation. The supplied
+clips use zero control input. For the bonus clip, we add a downward
+acceleration of 5 processing pixels per frame squared before correction.
+
+\newpage
+We initialised velocity to zero when the first measurement had no flow.
+The initial position standard deviation was 3 processing pixels for
+the supplied clips and 1.5 for the bonus clip, with a velocity standard
+deviation of 5 pixels per frame. We set $Q=\sigma_a^2 GG^\top$, with
+$\sigma_a$ of 0.7, 0.2, 0.8, and 12 for clips 01--04. Increasing $Q$
+lets the filter put more weight on measurements when they resume.
+During the gap, the predicted centre still follows the motion model.
+
+For the measurement covariance $R$, we doubled the position standard
+deviation when only the silhouette was available. With flow, we used
+the standard error of the accepted displacements for velocity, with
+a floor of 0.3 pixels per frame. Without flow, we set the velocity
+standard deviation to 12 pixels per frame (8 for the bonus clip).
+This gives a partly visible target less influence when it first
+returns. In clip 01, the corrected track moved towards the target
+but was still shifted several frames later.
+
+In the bonus clip, using the same gravity-adjusted state for prediction
+and correction reduced the discrepancy from 82.8 to 39.2 source pixels
+in our rerun. A single clip gives one comparison. We would need more
+gaps to see how well that model handles a bounce.
+
+\section{What We Would Test Next}
+
+The first test would be to label the centre around reappearance and
+compare the detector and filter against the same labels. We would
+also hide measurements over a visible stretch so that we could score
+the prediction at every frame of a gap. On the bonus clip we could
+then compare the current gravity model with a model that allows a
+bounce, using the same gaps and labels. That would show whether a
+change in the motion model improves the hidden trajectory, or
+whether most of the discrepancy comes from where the detector placed
+the centre on return.
+
+\begin{thebibliography}{2}
+\bibitem{lucas1981}
+B. D. Lucas and T. Kanade, \textquotedblleft An iterative image registration
+technique with an application to stereo vision,\textquotedblright{} in
+\emph{Proc. IJCAI}, 1981, pp. 674--678.
+\bibitem{kalman1960}
+R. E. Kalman, \textquotedblleft A new approach to linear filtering and
+prediction problems,\textquotedblright{} \emph{J. Basic Eng.}, vol. 82,
+no. 1, pp. 35--45, 1960, doi: 10.1115/1.3662552.
+\end{thebibliography}
 
 \end{document}

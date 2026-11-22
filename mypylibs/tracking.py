@@ -106,12 +106,14 @@ class KalmanTrack:
         return [branch.state for branch in self.branch_filters]
 
     def _apply_gravity(self, track):
-        # PointKalman has no control input; apply the same discrete gravity step
-        # the silhouette tracker used: [0, 0.5 g, 0, g] on statePost.
         if not self.gravity:
             return
-        track.kf.statePost[1, 0] += 0.5 * self.gravity
-        track.kf.statePost[3, 0] += self.gravity
+        # Correct uses statePre, while the next prediction starts at statePost.
+        state = track.state.reshape(4, 1)
+        state[1, 0] += 0.5 * self.gravity
+        state[3, 0] += self.gravity
+        track.kf.statePre = state.copy()
+        track.kf.statePost = state
 
     def predict(self):
         for branch in self.branch_filters:

@@ -1,20 +1,19 @@
 from pathlib import Path
 
-from mypylibs.optical_flow import write_flow_video
+from mypylibs.tracking import SCENES, process_video
 
 
 def main():
-    inputs = Path("in")
-    outputs = Path("out")
+    root = Path(__file__).resolve().parent
+    inputs = root / "in"
+    outputs = root / "out"
     outputs.mkdir(exist_ok=True)
 
-    for case in ("01", "02", "03", "04"):
-        source = inputs / f"{case}.mp4"
-        if case == "04" and not source.exists():
+    for case, scene in SCENES.items():
+        video = inputs / f"{case}.mp4"
+        if case == "04" and not video.exists():
             continue
-        destination = outputs / f"{case}_of.mp4"
-        count = write_flow_video(source, destination)
-        print(f"{source.name}: wrote {count} frames to {destination}")
+        process_video(video, outputs, scene)
 
 
 if __name__ == "__main__":
